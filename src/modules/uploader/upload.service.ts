@@ -1,4 +1,4 @@
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { S3Client } from '@aws-sdk/client-s3';
 import { Injectable } from '@nestjs/common';
 import { FileDataDto } from './common/upload-file.dto';
 import { Upload } from '@aws-sdk/lib-storage';
