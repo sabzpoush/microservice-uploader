@@ -7,7 +7,7 @@ import { FileDataDto } from './common/upload-file.dto';
 export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
 
-  @MessagePattern('upload_advertisement_file')
+  @MessagePattern('upload_file')
   async uploadAdvertisementFile(@Payload() payload: FileDataDto) {
     try {
       const imageUrl = await this.uploadService.handleFileUpload(payload);

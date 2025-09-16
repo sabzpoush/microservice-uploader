@@ -6,13 +6,9 @@ export class FileDataDto {
 
   @IsString()
   @IsNotEmpty()
-  filename: string;
-
-  @IsString()
-  @IsNotEmpty()
   mimetype: string;
 
   @IsString()
-  @IsOptional()
-  originalname?: string;
+  @IsNotEmpty()
+  originalname: string;
 }

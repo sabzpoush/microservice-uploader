@@ -1,6 +1,7 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Injectable } from '@nestjs/common';
 import { FileDataDto } from './common/upload-file.dto';
+import { Upload } from '@aws-sdk/lib-storage';
 
 @Injectable()
 export class UploadService {
@@ -17,34 +18,43 @@ export class UploadService {
   }
 
   async uploadFile(buffer: Buffer, filename: string): Promise<string> {
-    const key = `${Date.now()}-${filename}`;
-
-    const command = new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
+    const params = {
+      Bucket: process.env.AWS_S3_BUCKET_NAME,
+      Key: filename,
       Body: buffer,
-      ACL: 'public-read',
-    });
+      ACL: 'public-read' as const,
+    };
+    try {
+      const upload = new Upload({
+        client: this.s3,
+        params,
+      });
 
-    await this.s3.send(command);
-    return `https://${process.env.S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+      const result = await upload.done();
+      // Return similar structure to AWS v2 for compatibility
+      return result.Location;
+    } catch (error) {
+      console.log('Upload error:', error);
+      throw new Error(`File upload failed: ${error.message}`);
+    }
+    // return `https://${process.env.S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${filename}`;
   }
 
   async handleFileUpload(fileData: FileDataDto): Promise<string> {
-    const { buffer, filename, mimetype } = fileData;
+    const { buffer, originalname, mimetype } = fileData;
 
     // Validate file type
-    this.validateFileType(mimetype, filename);
+    this.validateFileType(mimetype, originalname);
 
     // Validate file size 10MB limit
     this.validateFileSize(buffer);
 
-    const uniqueFilename = `${Date.now()}-${filename}`;
+    const uniqueFilename = `${Date.now()}-${originalname}`;
 
     return this.uploadFile(buffer, uniqueFilename);
   }
 
-  private validateFileType(mimetype: string, filename: string): void {
+  private validateFileType(mimetype: string, originalname: string): void {
     const allowedMimeTypes = [
       'image/jpeg',
       'image/png',
@@ -64,9 +74,9 @@ export class UploadService {
       '.pdf',
     ];
 
-    const extension = filename
+    const extension = originalname
       .toLowerCase()
-      .substring(filename.lastIndexOf('.'));
+      .substring(originalname.lastIndexOf('.'));
 
     if (
       !allowedMimeTypes.includes(mimetype) ||
